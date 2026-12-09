@@ -27,7 +27,7 @@
     "test:runtime": "node --test tests/sdk-runtime.test.mjs"
   },
   "dependencies": {
-    "@openai/codex-security": "0.11.0",
+    "@openai/codex-security": "0.12.1",
     "@opencode/plugin": "2.4.5",
     "smol-toml": "1.9.1"
   },
