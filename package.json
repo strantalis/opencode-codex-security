@@ -70,5 +70,9 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.5",
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "tar": "^8.0.2"
+  }
 }
