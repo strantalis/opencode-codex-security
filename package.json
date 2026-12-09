@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@openai/codex-security": "0.12.1",
-    "@opencode/plugin": "2.3.2",
+    "@opencode/plugin": "2.4.5",
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
