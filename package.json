@@ -32,13 +32,13 @@
     "smol-toml": "1.9.1"
   },
   "devDependencies": {
-    "@opencode/cli": "2.4.5",
-    "@opentui/core": "0.9.13",
-    "@opentui/solid": "0.9.13",
+    "@opencode/cli": "2.5.1",
+    "@opentui/core": "0.9.17",
+    "@opentui/solid": "0.9.17",
     "@types/node": "^26.6.6",
-    "oxfmt": "^0.81.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.94.0",
-    "solid-js": "^1.9.12",
+    "solid-js": "^2.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
     "vite-plugin-solid": "^2.11.17"
