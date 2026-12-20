@@ -133,6 +133,8 @@ Hand any finding to the conversation and have the model explain it.
   <img src="docs/images/desktop-running.png" alt="The Desktop panel while a scan is running: the scan list, a progress bar, an estimated cost, and the activity log showing what the scan is doing" width="520">
 </p>
 
+<p align="center"><sub>The Desktop screenshots were taken before OpenCode 2.6. The panel has the same parts there, drawn with the app's own controls.</sub></p>
+
 ## Configuration
 
 There is nothing to configure if Codex already works for you. The plugin uses the model and provider from `~/.codex/config.toml`, including gateways and Amazon Bedrock, and authenticates the way the SDK does: an API key from the environment, otherwise your Codex Security sign-in.
@@ -196,7 +198,8 @@ Context files for a scan may be absolute paths in other checkouts. Any UTF-8 tex
 - **Change scans run at Standard depth.**
 - **Restarts.** Scan results and finding status are kept. A scan that was running is marked interrupted, and policy drafts, validations and unapplied fixes in progress are lost.
 - **Runtimes.** Scans use Python 3.10+ and Node on the `PATH` OpenCode runs with. If either is missing or too old, the Security view says so.
-- Tested on macOS and Linux. The Desktop panel is experimental.
+- Tested on macOS and Linux.
+- **The Desktop panel is experimental and needs OpenCode Desktop 2.6 or newer.** OpenCode 2.6 replaced its Electron app with one built on Rune, and the panel was rewritten for it. Desktop asks you to enable the plugin first and shows what it requests, which is only calling this plugin's own server part. On an older Desktop, stay on `opencode-codex-security@0.1.13`.
 
 ## Development
 

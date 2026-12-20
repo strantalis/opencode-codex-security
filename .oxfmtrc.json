@@ -8,6 +8,7 @@
     "node_modules",
     ".runtime",
     "dist",
+    "gui/init.js",
     "evidence",
     "coverage",
     "bun.lock",

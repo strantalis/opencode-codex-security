@@ -13,3 +13,4 @@ __pycache__/
 auth.json
 credentials.json
 .claude/
+gui/init.js

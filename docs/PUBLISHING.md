@@ -12,7 +12,7 @@ For installation, use [the README](../README.md#quick-start). It installs `openc
 
 ## Stage the next release
 
-1. Choose a version not already live or awaiting approval. Bump `version` in both package and lockfile in a reviewed PR. Use a new patch for fixes or a full prerelease such as `0.1.2-rc.1` for testing. Preserve `contentPolicy.class: dual-use`, the license and `DISCLOSURE`.
+1. Choose a version not already live or awaiting approval. Bump `version` in the package, the lockfile and `gui/plugin.toml` in a reviewed PR; a test fails when the Desktop manifest and the package disagree. Use a new patch for fixes or a full prerelease such as `0.1.2-rc.1` for testing. Preserve `contentPolicy.class: dual-use`, the license and `DISCLOSURE`.
 2. Merge only after required checks and review pass. Wait for **Checks on the new main push** to succeed. Its tested artifact is retained for 14 days. A PR run is not a substitute.
 3. Run **Actions → Stage npm release** (`npm-stage.yml`) on main with that push run's numeric ID. Choose `next` for testing/prereleases or deliberately choose `latest` for a stable release. The default is `next`; prereleases with `latest` fail closed. Both tags refer to public packages once approved.
 4. Save the returned stage ID and review it as described below. **Do not approve in CI.** The workflow has no approval job and cannot complete human 2FA.

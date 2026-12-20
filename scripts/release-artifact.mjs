@@ -49,7 +49,7 @@ const artifact = {
   archive: archive.filename,
   archiveSha256: sha256(await readFile(archivePath)),
   verification:
-    'Exact tarball installed in isolated OpenCode; GUI endpoint, SDK-resolved previews for the default, gateway and Bedrock routes, setup errors and native TUI preview/cancel checks passed. TUI test has no Node/npm/Bun on PATH. No real model calls.',
+    'Exact tarball installed in isolated OpenCode; Desktop plugin folder as OpenCode serves it, SDK-resolved previews for the default, gateway and Bedrock routes, setup errors and native TUI preview/cancel checks passed. TUI test has no Node/npm/Bun on PATH. No real model calls.',
 };
 const artifactBytes = JSON.stringify(artifact, null, 2) + '\n';
 await writeFile(join(output, 'build-manifest.json'), artifactBytes);

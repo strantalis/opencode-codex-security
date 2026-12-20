@@ -52,10 +52,11 @@ export async function startHost({ port, config, settings, cwd = root }) {
     }
     const password = output.match(/server password ([^\s]+)/)?.[1];
     if (!password) throw new Error('OpenCode did not report ready within 10 seconds');
-    const client = OpenCode.make({
-      baseUrl: `http://127.0.0.1:${port}`,
-      headers: { Authorization: `Basic ${Buffer.from('opencode:' + password).toString('base64')}` },
-    });
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const headers = {
+      Authorization: `Basic ${Buffer.from('opencode:' + password).toString('base64')}`,
+    };
+    const client = OpenCode.make({ baseUrl, headers });
     /** Open a workspace and wait for the Security plugin to register there. */
     const open = async (directory) => {
       const location = { directory };
@@ -67,7 +68,7 @@ export async function startHost({ port, config, settings, cwd = root }) {
       }
       throw new Error(`Security plugin did not register.\n${stderr}`);
     };
-    return { client, env, isolated, open, stop };
+    return { baseUrl, client, env, headers, isolated, open, stop };
   } catch (error) {
     await stop();
     throw error;

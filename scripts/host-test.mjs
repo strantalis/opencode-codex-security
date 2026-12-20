@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Security } from '../src/rpc.ts';
+import { RPC_ID, readRpcResponse } from '../src/gui/model.ts';
 import { root, startHost } from './host.mjs';
 const packageArgument = process.argv.indexOf('--package');
 const packageRoot = packageArgument < 0 ? root : process.argv[packageArgument + 1];
@@ -11,7 +12,7 @@ assert.ok(packageRoot, 'Provide the extracted package path after --package.');
 const project = await realpath(await mkdtemp(join(tmpdir(), 'opencode-security-host-')));
 await mkdir(`${project}/src`, { recursive: true });
 await writeFile(`${project}/src/example.js`, '// Synthetic preview target.\n');
-const { client, isolated, open, stop } = await startHost({
+const { baseUrl, client, headers, isolated, open, stop } = await startHost({
   port: 4109,
   config: { plugins: [{ package: packageRoot }] },
 });
@@ -34,6 +35,25 @@ try {
     rpc.prepare({ scopePaths: ['missing'] }, { location }),
     setupError(/does not exist: missing/),
   );
+  // The Desktop part has no typed client: OpenCode Desktop posts `{ input }` to the RPC route
+  // for it and hands back the body. Check that exchange, and how the panel reads it, as sent.
+  const desktopCall = async (method, input) => {
+    const query = new URLSearchParams({ 'location[directory]': project });
+    const response = await fetch(`${baseUrl}/api/rpc/${RPC_ID}/${method}?${query}`, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ input }),
+    });
+    const text = await response.text();
+    return { ok: response.ok, status: response.status, json: JSON.parse(text), text };
+  };
+  const listed = await desktopCall('list', {});
+  assert.deepEqual(Object.keys(listed.json), ['output']);
+  assert.deepEqual(readRpcResponse(listed).runs, []);
+  const refused = await desktopCall('prepare', { scopePaths: ['missing'] });
+  assert.equal(refused.status, 400);
+  assert.throws(() => readRpcResponse(refused), /does not exist: missing/);
+  console.log('Actual OpenCode answers the RPC route the way the Desktop panel reads it.');
   // Routing follows the user's own Codex config without any plugin settings.
   await mkdir(`${isolated}/home/.codex`, { recursive: true });
   await writeFile(
@@ -66,9 +86,23 @@ try {
   console.log(
     'Actual OpenCode prepares previews through the SDK, follows the Codex config, and reports setup errors; no model calls.',
   );
-  const gui = await client.plugin.gui({ location, id: 'opencode-codex-security' });
-  assert.ok(gui.data.code.includes('Security'));
-  console.log('Actual OpenCode GUI bundle endpoint:', Object.keys(gui.data).join(', '));
+  // OpenCode 2.6 serves the Desktop part as a Psychoscript plugin folder, read from this machine.
+  const gui = await client.plugin.gui({
+    location,
+    id: 'opencode-codex-security',
+    include: 'files',
+  });
+  assert.equal(gui.data.manifest, join(packageRoot, 'gui', 'plugin.toml'));
+  assert.equal(gui.data.directory, join(packageRoot, 'gui'));
+  assert.equal(gui.data.filesError, undefined);
+  const guiFiles = Object.fromEntries(gui.data.files.map((file) => [file.path, file.content]));
+  assert.deepEqual(Object.keys(guiFiles).sort(), ['init.js', 'plugin.toml']);
+  assert.match(guiFiles['plugin.toml'], /^id = "opencode-codex-security"$/m);
+  assert.match(guiFiles['init.js'], /defineWindow/);
+  console.log(
+    'Actual OpenCode serves the Desktop part as a Psychoscript plugin:',
+    gui.data.manifest,
+  );
   console.log('HOST INTEGRATION PASSED (no model calls)');
 } finally {
   await stop();

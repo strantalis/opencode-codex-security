@@ -24,7 +24,8 @@ test('package policy accepts only intended package content', () => {
       'DISCLOSURE',
       'src/plugin.ts',
       'src/core/scan-plan.ts',
-      'dist/gui-experimental.cjs',
+      'gui/plugin.toml',
+      'gui/init.js',
       'dist/tui.js',
       'SECURITY.md',
       'docs/CONFIG.md',
@@ -45,6 +46,9 @@ test('package policy rejects hidden files, credentials, dev output and path trav
     '.runtime/state.json',
     'tests/mock.ts',
     'dist/unexpected.cjs',
+    'dist/gui-experimental.cjs',
+    'gui/app.js',
+    'gui/native.node',
     'docs/private-notes.md',
   ]) {
     assert.throws(
@@ -54,4 +58,19 @@ test('package policy rejects hidden files, credentials, dev output and path trav
       path,
     );
   }
+});
+test('package policy requires the Desktop entry beside its manifest', () => {
+  const desktop = {
+    ...manifest,
+    exports: { ...manifest.exports, './gui-experimental': './gui/plugin.toml' },
+  };
+  const paths = ['package.json', 'LICENSE', 'DISCLOSURE', 'src/plugin.ts', 'gui/plugin.toml'];
+  assert.throws(() => assertPackagePolicy(archive(paths), desktop), /Missing Desktop entry/);
+  assertPackagePolicy(archive([...paths, 'gui/init.js']), desktop);
+  assert.throws(() =>
+    assertPackagePolicy(archive([...paths, 'gui/init.js', 'dist/gui-experimental.cjs']), {
+      ...desktop,
+      exports: { ...manifest.exports, './gui-experimental': './dist/gui-experimental.cjs' },
+    }),
+  );
 });
