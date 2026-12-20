@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { configure, project } from './helpers/project.mjs';
 import { prepareScan } from '../src/core/scan-plan.ts';
+import { createRuntimeClient } from '../src/core/sdk.ts';
 import { setupStatus } from '../src/core/status.ts';
 
 test('status shows the same route a preview would, with config files and profiles', async (t) => {
@@ -31,16 +32,31 @@ model_reasoning_effort = "low"
   assert.match(status.codexConfigFile, /codex\/config\.toml$/);
 });
 
-test('status reports the node and python3 found on PATH, or null', async (t) => {
+test('status reports an SDK-usable Python, and respects an unusable explicit override', async (t) => {
   const root = await project(t);
   const bin = await mkdtemp(join(tmpdir(), 'status-path-'));
   t.after(() => rm(bin, { recursive: true, force: true }));
-  await writeFile(join(bin, 'python3'), '#!/bin/sh\necho "Python 3.12.4"\n');
-  await chmod(join(bin, 'python3'), 0o755);
-  const path = process.env.PATH;
-  process.env.PATH = bin;
-  t.after(() => (process.env.PATH = path));
-  assert.deepEqual((await setupStatus(root)).runtime, { node: null, python: '3.12.4' });
+  const interpreter = join(bin, 'trusted-python');
+  await writeFile(
+    interpreter,
+    '#!/bin/sh\nif [ "$1" = "-I" ]; then echo codex-security-python-ok; else echo "Python 3.12.4"; fi\n',
+  );
+  await chmod(interpreter, 0o755);
+  const previous = process.env.PYTHON;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PYTHON;
+    else process.env.PYTHON = previous;
+  });
+  process.env.PYTHON = interpreter;
+  assert.equal((await setupStatus(root)).runtime.python, '3.12.4');
+  const client = await createRuntimeClient({ pythonPath: interpreter }, root);
+  try {
+    assert.equal(client.config.pythonPath, interpreter);
+  } finally {
+    await client.close();
+  }
+  process.env.PYTHON = join(bin, 'missing-python');
+  assert.equal((await setupStatus(root)).runtime.python, null);
 });
 
 test('a provider with no credential is not sent to sign-in, and says how to start', async (t) => {

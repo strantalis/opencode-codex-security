@@ -24,13 +24,15 @@ import { scanTarget, type PreparedScanPlan } from './scan-plan.ts';
 import { userMessage } from './errors.ts';
 import { savedScan } from './partial-results.ts';
 import type { Finding, ScanState } from '../types.js';
-import { loadSdk } from './sdk.ts';
+import { createRuntimeClient } from './sdk.ts';
 
 export type SecurityClient = Pick<CodexSecurity, 'run' | 'close'>;
 export type SecurityFactory = (
   config: CodexSecurityConfig,
+  workspace: string,
+  signal?: AbortSignal,
 ) => SecurityClient | Promise<SecurityClient>;
-const realClient: SecurityFactory = async (config) => new (await loadSdk()).CodexSecurity(config);
+const realClient: SecurityFactory = createRuntimeClient;
 function initial(repository: string, revision = 0, instanceId = ''): ScanState {
   return {
     telemetry: emptyTelemetry(),
@@ -219,7 +221,11 @@ export class CodexScanService {
     let scanDirectory: string | undefined;
     try {
       signal.throwIfAborted();
-      client = await this.#factory({ codexOverrides: plan.sdk.codexOverrides });
+      client = await this.#factory(
+        { codexOverrides: plan.sdk.codexOverrides },
+        plan.repository,
+        signal,
+      );
       signal.throwIfAborted();
       const telemetry = (this.#state.telemetry ??= emptyTelemetry());
       const options: ScanOptions = {

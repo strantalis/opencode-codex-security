@@ -1,3 +1,4 @@
+import type { CodexSecurityConfig } from '@openai/codex-security';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -25,4 +26,63 @@ export function loadSdk() {
     }
     return sdk;
   })());
+}
+
+/** Keep the SDK's Python selection and checkout boundaries. Finder-launched OpenCode can
+ * omit Homebrew from PATH, so retry the platform's standard Homebrew path if needed. */
+export async function pluginPython(
+  workspace: string,
+  config: CodexSecurityConfig = {},
+  signal?: AbortSignal,
+) {
+  const sdk = await loadSdk();
+  const options = {
+    protectedRoot: workspace,
+    currentDirectory: workspace,
+    ...(config.pythonPath !== undefined ? { configuredPath: config.pythonPath } : {}),
+    ...(signal ? { signal } : {}),
+  };
+  try {
+    return await sdk.resolvePluginPython(options);
+  } catch (error) {
+    if (
+      !(error instanceof sdk.PluginPythonUnavailableError) ||
+      process.platform !== 'darwin' ||
+      config.pythonPath !== undefined ||
+      process.env.PYTHON?.trim()
+    ) {
+      throw error;
+    }
+    const configuredPath =
+      process.arch === 'arm64' ? '/opt/homebrew/bin/python3' : '/usr/local/bin/python3';
+    try {
+      return await sdk.resolvePluginPython({ ...options, configuredPath });
+    } catch (fallbackError) {
+      if (!(fallbackError instanceof sdk.PluginPythonUnavailableError)) throw fallbackError;
+      throw error;
+    }
+  }
+}
+
+/** Pass the same interpreter Setup reports; the SDK rechecks it at execution. */
+export async function createRuntimeClient(
+  config: CodexSecurityConfig,
+  workspace: string,
+  signal?: AbortSignal,
+) {
+  const sdk = await loadSdk();
+  if (
+    process.platform !== 'darwin' ||
+    config.pythonPath !== undefined ||
+    process.env.PYTHON?.trim()
+  )
+    return new sdk.CodexSecurity(config);
+  try {
+    const pythonPath = await pluginPython(workspace, config, signal);
+    return new sdk.CodexSecurity({ ...config, pythonPath });
+  } catch (error) {
+    if (!(error instanceof sdk.PluginPythonUnavailableError)) throw error;
+    // Let the SDK report missing Python when the selected operation actually needs it.
+    return new sdk.CodexSecurity(config);
+  }
 }

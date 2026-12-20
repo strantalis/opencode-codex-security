@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { routeFrom, withSdk, type Route } from './scan-plan.ts';
 import { codexConfigPath, codexProfiles, loadSettings } from './settings.ts';
+import { pluginPython } from './sdk.ts';
 import type { SignIn, SignInStatus } from './sign-in.ts';
 
 /** The resolved setup, read without preparing a scan. */
@@ -15,7 +16,7 @@ export interface SetupStatus {
   signIn?: SignInStatus;
 }
 
-/** The version a command on the process PATH reports, or null when it is missing. */
+/** The version a command reports, or null when it is missing. */
 const version = (command: string) =>
   new Promise<string | null>((resolve) =>
     execFile(command, ['--version'], { timeout: 5000 }, (error, stdout, stderr) =>
@@ -33,7 +34,7 @@ export async function setupStatus(workspace: string, signIn?: SignIn): Promise<S
     }),
     codexProfiles(),
     version('node'),
-    version('python3'),
+    pluginPython(workspace).then(version, () => null),
   ]);
   return {
     route,
