@@ -16,15 +16,14 @@ function run(command, args) {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   return result.stdout;
 }
-// Temporary: @opencode/util pins cross-spawn 7.0.6 exactly and pulls tar <8
-// through pacote and node-gyp, so a consumer install cannot avoid these
-// advisories, and our package.json overrides do not reach consumers. The
-// cross-spawn issues affect Windows only, and the plugin never loads the
-// @opencode/util modules that use tar or cross-spawn (it imports only
-// util/hash and util/runtime-import). Remove each entry once @opencode/util
-// ships fixed versions; the audit prints a note when an entry is no longer needed.
+// Temporary: @opencode/util pulls tar <8 through pacote and node-gyp, so a
+// consumer install cannot avoid these advisories, and our package.json
+// overrides do not reach consumers. The plugin never loads the @opencode/util
+// modules that use tar (it imports only util/hash and util/runtime-import).
+// Remove each entry once @opencode/util ships fixed versions; the audit prints
+// a note when an entry is no longer needed. The cross-spawn entries went with
+// @opencode/util 2.6, which pins a fixed cross-spawn.
 const consumerAuditAllowlist = {
-  'cross-spawn': ['GHSA-ghv9-86vm-4v8m', 'GHSA-m6qr-m48x-3xhh', 'GHSA-w3gc-668g-rf8f'],
   tar: [
     'GHSA-25mm-r35j-6hgm',
     'GHSA-mhqm-9wj8-w7r4',
