@@ -1,6 +1,6 @@
 # Configuration
 
-The plugin passes your settings to the Codex Security SDK and lets the SDK validate them. Every preview shows the provider, endpoint, model and credential source the SDK resolved. To check a change without preparing a scan, ask the session model to call `security_status`; it also lists your Codex profiles and the Node version and the Python interpreter accepted by the SDK. On macOS, a Finder-launched OpenCode also tries the standard Homebrew Python location if the SDK finds no usable interpreter. Set `PYTHON` in the OpenCode server environment to choose an interpreter explicitly. No separate Codex Security CLI installation is needed.
+The plugin passes your settings to the Codex Security SDK and lets the SDK validate them. Every preview shows the provider, endpoint, model and credential source the SDK resolved. To check a change without preparing a scan, ask the session model to call `security_status`; it also lists your Codex profiles and the Node version and the Python interpreter accepted by the SDK. On macOS, a Finder-launched OpenCode also tries the standard Homebrew location, then `/usr/local/bin/python3`, if the SDK finds no usable interpreter. Set `PYTHON` in the OpenCode server environment to choose an interpreter explicitly. No separate Codex Security CLI installation is needed.
 
 ## Where settings come from
 

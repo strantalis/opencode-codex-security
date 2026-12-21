@@ -28,39 +28,56 @@ export function loadSdk() {
   })());
 }
 
+/** Where python3 usually lives on macOS when the app's PATH lacks it: Homebrew on Apple silicon,
+ * then /usr/local/bin, which Intel Homebrew and the python.org installer both use. */
+export const macPythonFallbacks = (arch: string = process.arch): readonly string[] =>
+  arch === 'arm64'
+    ? ['/opt/homebrew/bin/python3', '/usr/local/bin/python3']
+    : ['/usr/local/bin/python3'];
+
+/** What the Python lookup reads from the machine. Tests replace it to reach the macOS path. */
+export interface PythonHost {
+  platform?: NodeJS.Platform;
+  environment?: Record<string, string | undefined>;
+  fallbacks?: readonly string[];
+}
+
+/** The fallback applies only on macOS, and never over an interpreter the user chose. */
+const usesMacFallback = (config: CodexSecurityConfig, host: PythonHost) =>
+  (host.platform ?? process.platform) === 'darwin' &&
+  config.pythonPath === undefined &&
+  !(host.environment ?? process.env).PYTHON?.trim();
+
 /** Keep the SDK's Python selection and checkout boundaries. Finder-launched OpenCode can
- * omit Homebrew from PATH, so retry the platform's standard Homebrew path if needed. */
+ * omit Homebrew from PATH, so retry the platform's standard locations if needed. */
 export async function pluginPython(
   workspace: string,
   config: CodexSecurityConfig = {},
   signal?: AbortSignal,
+  host: PythonHost = {},
 ) {
   const sdk = await loadSdk();
   const options = {
     protectedRoot: workspace,
     currentDirectory: workspace,
+    ...(host.environment ? { environment: host.environment } : {}),
     ...(config.pythonPath !== undefined ? { configuredPath: config.pythonPath } : {}),
     ...(signal ? { signal } : {}),
   };
   try {
     return await sdk.resolvePluginPython(options);
   } catch (error) {
-    if (
-      !(error instanceof sdk.PluginPythonUnavailableError) ||
-      process.platform !== 'darwin' ||
-      config.pythonPath !== undefined ||
-      process.env.PYTHON?.trim()
-    ) {
+    if (!(error instanceof sdk.PluginPythonUnavailableError) || !usesMacFallback(config, host))
       throw error;
+    for (const configuredPath of host.fallbacks ?? macPythonFallbacks()) {
+      try {
+        return await sdk.resolvePluginPython({ ...options, configuredPath });
+      } catch (fallbackError) {
+        if (!(fallbackError instanceof sdk.PluginPythonUnavailableError)) throw fallbackError;
+      }
     }
-    const configuredPath =
-      process.arch === 'arm64' ? '/opt/homebrew/bin/python3' : '/usr/local/bin/python3';
-    try {
-      return await sdk.resolvePluginPython({ ...options, configuredPath });
-    } catch (fallbackError) {
-      if (!(fallbackError instanceof sdk.PluginPythonUnavailableError)) throw fallbackError;
-      throw error;
-    }
+    // Report what the SDK said about its own search, not about the last location tried here.
+    throw error;
   }
 }
 
@@ -69,16 +86,12 @@ export async function createRuntimeClient(
   config: CodexSecurityConfig,
   workspace: string,
   signal?: AbortSignal,
+  host: PythonHost = {},
 ) {
   const sdk = await loadSdk();
-  if (
-    process.platform !== 'darwin' ||
-    config.pythonPath !== undefined ||
-    process.env.PYTHON?.trim()
-  )
-    return new sdk.CodexSecurity(config);
+  if (!usesMacFallback(config, host)) return new sdk.CodexSecurity(config);
   try {
-    const pythonPath = await pluginPython(workspace, config, signal);
+    const pythonPath = await pluginPython(workspace, config, signal, host);
     return new sdk.CodexSecurity({ ...config, pythonPath });
   } catch (error) {
     if (!(error instanceof sdk.PluginPythonUnavailableError)) throw error;
