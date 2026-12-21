@@ -48,6 +48,11 @@ export function assertPackagePolicy(archive, manifest) {
   for (const entry of Object.values(manifest.exports)) {
     assert.ok(paths.includes(entry.replace(/^\.\//, '')), `Missing export: ${entry}`);
   }
+  // OpenCode Desktop loads the folder of the manifest it is pointed at, so the entry goes with it.
+  if (manifest.exports['./gui-experimental']) {
+    assert.equal(manifest.exports['./gui-experimental'], './gui/plugin.toml');
+    assert.ok(paths.includes('gui/init.js'), 'Missing Desktop entry: gui/init.js');
+  }
   for (const path of paths) {
     assert.ok(
       !path.split('/').some((part) => part.startsWith('.') || !part),
@@ -55,7 +60,8 @@ export function assertPackagePolicy(archive, manifest) {
     );
     const allowed =
       path === 'package.json' ||
-      path === 'dist/gui-experimental.cjs' ||
+      path === 'gui/plugin.toml' ||
+      path === 'gui/init.js' ||
       path === 'dist/tui.js' ||
       allowedDocs.has(path) ||
       /^src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:ts|tsx)$/.test(path);

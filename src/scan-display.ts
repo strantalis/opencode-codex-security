@@ -4,7 +4,7 @@ export const projectName = (path: string) =>
   path
     .replace(/[\\/]+$/, '')
     .split(/[\\/]/)
-    .at(-1) ||
+    .pop() ||
   path ||
   'Project';
 export function runTitle(run: ScanState) {

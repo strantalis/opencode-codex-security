@@ -1,0 +1,13 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+# The Desktop part of opencode-codex-security. `init.js` beside this file is built from
+# `src/gui/main.ts` by `bun run build`; it is not committed.
+id = "opencode-codex-security"
+name = "Codex Security"
+version = "0.1.13"
+contract = "1.21"
+entry = "init.js"
+description = "Scan a project with Codex Security and review findings, validations and fixes"
+homepage = "https://github.com/strantalis/opencode-codex-security"
+license = "Apache-2.0"
+# Calls this package's own server part. Asks for nothing else.
+capabilities = ["server-rpc"]

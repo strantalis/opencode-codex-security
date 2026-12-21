@@ -1,0 +1,12 @@
+{
+  // The Desktop part is checked against OpenCode's Psychoscript declarations, apart from the
+  // server and terminal parts, whose `@opencode/plugin` is a different module.
+  "extends": "@opencode/plugin/gui-experimental/tsconfig.json",
+  "compilerOptions": {
+    "checkJs": false,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src/gui/**/*.ts"]
+}

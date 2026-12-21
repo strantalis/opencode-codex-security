@@ -11,6 +11,7 @@ Include the affected commit, OS/OpenCode/Node versions, a minimal synthetic repr
 ## Boundaries and supply chain
 
 - Loading the plugin does not start a scan. Every scan, policy draft and validation waits for approval of its preview.
+- The Desktop part declares one capability, `server-rpc`, to call this plugin's own server part. It asks for no network, process, file-write, terminal or clipboard-read access, and OpenCode Desktop denies what a plugin does not declare.
 - SDK operations send the selected repository and context to the configured model provider. Use the mock-SDK host tests for ordinary development.
 - Runtime/history data, credentials and evidence are excluded from both Git and package artifacts. Package checks enforce a small file allowlist; they are not a complete secret scanner.
 - CI uses a lockfile, disables dependency lifecycle scripts, pins Actions by commit, uses read-only repository access and blocks known high/critical runtime advisories. Dependency updates require review; no auto-merge is configured.
