@@ -33,12 +33,12 @@
   },
   "devDependencies": {
     "@opencode/cli": "2.6.6",
-    "@opentui/core": "0.9.18",
-    "@opentui/solid": "0.9.18",
+    "@opentui/core": "0.9.19",
+    "@opentui/solid": "0.9.19",
     "@types/node": "^26.6.6",
-    "oxfmt": "^0.81.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.94.0",
-    "solid-js": "^1.9.12",
+    "solid-js": "^2.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.6",
     "vite-plugin-solid": "^2.11.17"
