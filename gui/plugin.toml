@@ -3,7 +3,7 @@
 # `src/gui/main.ts` by `bun run build`; it is not committed.
 id = "opencode-codex-security"
 name = "Codex Security"
-version = "0.1.13"
+version = "0.1.14"
 contract = "1.21"
 entry = "init.js"
 description = "Scan a project with Codex Security and review findings, validations and fixes"
