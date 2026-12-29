@@ -150,7 +150,7 @@ const rpc = {
     configFile: '/synthetic/codex-security.json',
     codexConfigFile: '/synthetic/config.toml',
     profiles: [],
-    runtime: { node: 'v24.0.0', python: '3.12.0' },
+    runtime: { node: '24.15.0' },
   }),
   capabilities: async () => {
     calls.push('capabilities');

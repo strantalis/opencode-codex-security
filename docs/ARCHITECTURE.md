@@ -9,7 +9,7 @@ The plugin runs in the local OpenCode server and wraps three SDK calls: `run`, `
 | `src/skill.ts`                                                       | The bundled `codex-security` skill: the multi-repository scan workflow.                                              |
 | `src/core/settings.ts`                                               | Merges the user's Codex routing with `codex-security.json`; lists and selects Codex profiles.                        |
 | `src/core/scan-plan.ts`                                              | Builds a preview by calling the SDK's `preflight`, which validates scope, context, mode, cost limit and credentials. |
-| `src/core/status.ts`                                                 | The resolved setup (route, config files, profiles, Node and Python) for `security_status` and the `setup` RPC.       |
+| `src/core/status.ts`                                                 | The resolved setup (route, config files, profiles, Node version) for `security_status` and the `setup` RPC.          |
 | `src/core/planned-scan.ts`                                           | Previews, runs, the two-run limit, and history.                                                                      |
 | `src/core/codex-adapter.ts`                                          | Runs one scan and projects SDK callbacks into UI state.                                                              |
 | `src/core/security-operations.ts`                                    | Policy drafts (with owner questions), validation and fixes.                                                          |

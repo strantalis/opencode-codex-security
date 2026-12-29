@@ -165,7 +165,7 @@ const setup = () => ({
   configFile: '~/.config/opencode/codex-security.json',
   codexConfigFile: '~/.codex/config.toml',
   profiles: [],
-  runtime: { node: '24.0.0', python: '3.12.0' },
+  runtime: { node: '24.15.0' },
   signIn: { state: 'signed-in' },
 });
 

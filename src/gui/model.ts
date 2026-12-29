@@ -34,7 +34,7 @@ export interface SetupInfo {
   codexConfigFile: string;
   profile?: string;
   profiles: string[];
-  runtime: { node: string | null; python: string | null };
+  runtime: { node: string | null };
   signIn?: SignInInfo;
 }
 

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   progressLabel,
   phaseLabel,
@@ -27,6 +30,7 @@ import {
   repositoryMatchingLabel,
   trustedAccessLabel,
   targetChangedLabel,
+  runtimeProblems,
 } from '../src/scan-display.ts';
 import { emptyState } from '../src/types.ts';
 test('unknown totals never become a false zero percent or a 0/0 claim', () => {
@@ -225,4 +229,23 @@ test('a target change is called out; other warnings are not', () => {
   assert.equal(targetChangedLabel(state), '');
   state.telemetry.warnings.targetChanged = true;
   assert.equal(targetChangedLabel(state), 'The repository changed during the scan');
+});
+
+test('setup names a missing or too old Node, using the range the SDK supports', () => {
+  const { engines } = JSON.parse(
+    readFileSync(
+      join(
+        dirname(fileURLToPath(import.meta.resolve('@openai/codex-security'))),
+        '../package.json',
+      ),
+      'utf8',
+    ),
+  );
+  // When the SDK's range changes, update runtimeProblems and the README with it.
+  assert.equal(engines.node, '^22.22.2 || ^24.15.0 || ^26.0.0');
+  for (const node of ['22.22.2', '22.23.0', '24.15.0', '26.0.0'])
+    assert.deepEqual(runtimeProblems({ node }), [], node);
+  for (const node of ['20.19.0', '22.22.1', '23.11.0', '24.14.9', '25.1.0'])
+    assert.deepEqual(runtimeProblems({ node }), [`Node 22.22.2, 24.15 or 26 (found ${node})`]);
+  assert.deepEqual(runtimeProblems({ node: null }), ['Node 22.22.2, 24.15 or 26 (not found)']);
 });

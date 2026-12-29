@@ -29,10 +29,8 @@ import { createRuntimeClient } from './sdk.ts';
 export type SecurityClient = Pick<CodexSecurity, 'run' | 'close'>;
 export type SecurityFactory = (
   config: CodexSecurityConfig,
-  workspace: string,
-  signal?: AbortSignal,
 ) => SecurityClient | Promise<SecurityClient>;
-const realClient: SecurityFactory = createRuntimeClient;
+const realClient: SecurityFactory = (config) => createRuntimeClient(config);
 function initial(repository: string, revision = 0, instanceId = ''): ScanState {
   return {
     telemetry: emptyTelemetry(),
@@ -221,11 +219,7 @@ export class CodexScanService {
     let scanDirectory: string | undefined;
     try {
       signal.throwIfAborted();
-      client = await this.#factory(
-        { codexOverrides: plan.sdk.codexOverrides },
-        plan.repository,
-        signal,
-      );
+      client = await this.#factory({ codexOverrides: plan.sdk.codexOverrides });
       signal.throwIfAborted();
       const telemetry = (this.#state.telemetry ??= emptyTelemetry());
       const options: ScanOptions = {
