@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CodexScanService, providerFailure, recoverPartial } from '../src/core/codex-adapter.ts';
+import { CodexScanService, recoverPartial } from '../src/core/codex-adapter.ts';
+import { providerFailure } from '../src/core/errors.ts';
 import { stateDirectory } from '../src/core/settings.ts';
 import { partialLabel, progressLabel, timeLimitLabel } from '../src/scan-display.ts';
 import { emptyState } from '../src/types.ts';
@@ -100,6 +101,53 @@ test('a provider failure says whether trying again can help', () => {
     providerFailure('stream disconnected\nResume when connected: codex-security scans resume abc'),
     'stream disconnected',
   );
+});
+
+const retiredModel =
+  "The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.";
+const flagged = 'This content was flagged for possible cybersecurity risk.';
+
+test('a model the sign-in cannot use, and a safeguard stop, name the next step', () => {
+  // As the turn reports them: bare, inside a JSON body, or as the last reconnect notice.
+  for (const wrap of [
+    (text) => text,
+    (text) => `unexpected status 400 Bad Request: {"detail":"${text}"}`,
+    (text) => `Reconnecting... 2/5 (${text})`,
+  ]) {
+    const model = providerFailure(wrap(retiredModel));
+    assert.match(model, /^A ChatGPT sign-in cannot use gpt-5\.6-sol\. Choose a model/);
+    assert.match(model, /https:\/\/learn\.chatgpt\.com\/docs\/models/);
+    assert.ok(model.includes(retiredModel), 'the original answer stays visible');
+
+    const access = providerFailure(wrap(flagged), 'authorization');
+    assert.match(access, /^OpenAI's cybersecurity safeguards stopped this request\./);
+    assert.match(access, /Trusted Access for Cyber, which OpenAI grants\./);
+    assert.match(access, /https:\/\/chatgpt\.com\/cyber /);
+    assert.ok(access.includes(flagged), 'the original answer stays visible');
+    for (const text of [model, access]) assert.doesNotMatch(text, /Reconnecting/);
+  }
+  // Other wording about models or security is left as it came.
+  for (const other of ['The model is overloaded.', 'Possible cybersecurity risk in src/api.ts.'])
+    assert.equal(providerFailure(other), other);
+});
+
+test('a scan that a safeguard stops runs once and cannot be resumed', async () => {
+  let runs = 0;
+  const service = new CodexScanService('/tmp/fixture', {
+    createClient: () => ({
+      async run() {
+        runs++;
+        throw new (class CodexSecurityError extends Error {})(flagged);
+      },
+      async close() {},
+    }),
+  });
+  service.start(plan(service.root));
+  const state = await service.wait();
+  assert.equal(state.status, 'error');
+  assert.equal(state.resumable, false);
+  assert.match(state.error, /^OpenAI's cybersecurity safeguards stopped this request\./);
+  assert.equal(runs, 1);
 });
 
 test('progress before review starts names the phase instead of counting zero files', () => {

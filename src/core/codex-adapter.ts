@@ -21,7 +21,7 @@ import type {
   Finding as SdkFinding,
 } from '@openai/codex-security';
 import { scanTarget, type PreparedScanPlan } from './scan-plan.ts';
-import { userMessage } from './errors.ts';
+import { failureMessage } from './errors.ts';
 import { savedScan } from './partial-results.ts';
 import type { Finding, ScanState } from '../types.js';
 import { createRuntimeClient } from './sdk.ts';
@@ -78,26 +78,6 @@ export function mapSdkFinding(finding: SdkFinding): Finding | null {
     }),
     ...(snippets.length ? { snippets } : {}),
   };
-}
-
-/**
- * The harness reports a refused or failed request as its last reconnect notice. Say what the
- * provider answered, and whether trying again can help.
- */
-export function providerFailure(message: string, reason?: string): string {
-  // The SDK appends its CLI's resume command; the views have their own.
-  const text = message.replace(/\nResume when connected: .*$/s, '').trim();
-  const answer = /^Reconnecting\.\.\. \d+\/\d+ \((.*)\)$/s.exec(text)?.[1];
-  if (!answer) return text;
-  const status = /unexpected status (\d{3})/.exec(answer)?.[1];
-  const refused =
-    reason === 'authorization' ||
-    reason === 'authentication' ||
-    status === '401' ||
-    status === '403';
-  return refused
-    ? `The model provider refused the request. This is an access problem, not a network one, so running the scan again will fail until it is fixed. ${answer}`
-    : `The model provider stopped answering and the retries ran out. ${answer}`;
 }
 
 /**
@@ -412,8 +392,9 @@ export class CodexScanService {
       this.#state.error = signal.aborted
         ? null
         : (budget?.message ??
-          providerFailure(
-            userMessage(error, 'Scan failed. Check the Codex Security logs and runtime setup.'),
+          failureMessage(
+            error,
+            'Scan failed. Check the Codex Security logs and runtime setup.',
             this.#state.telemetry?.lastReconnect?.reason,
           ));
       terminalMessage = signal.aborted

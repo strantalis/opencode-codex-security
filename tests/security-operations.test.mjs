@@ -189,6 +189,9 @@ test('typed SDK errors are shown; unexpected ones stay generic', async (t) => {
   class CodexSecurityError extends Error {}
   const failures = [
     new CodexSecurityError('Security-policy generation exceeded its $1.00 limit.'),
+    new CodexSecurityError(
+      "The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.",
+    ),
     new Error('boom'),
   ];
   const operations = service(t, root, () =>
@@ -204,6 +207,8 @@ test('typed SDK errors are shown; unexpected ones stay generic', async (t) => {
     return operations.wait(operationId);
   };
   assert.equal((await run()).error, 'Security-policy generation exceeded its $1.00 limit.');
+  // The same explanation a scan gives, from the same place.
+  assert.match((await run()).error, /^A ChatGPT sign-in cannot use gpt-5\.6-sol\. Choose a model/);
   const generic = await run();
   assert.equal(generic.status, 'error');
   assert.match(generic.error, /Operation failed/);
