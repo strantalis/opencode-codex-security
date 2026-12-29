@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Rpc } from '@opencode/plugin/rpc';
 import { Security } from '../src/rpc.ts';
+import { runtimeProblems } from '../src/scan-display.ts';
 import { root, startHost } from './host.mjs';
 // Synthetic projects outside this checkout, so nothing resolves to the plugin's own repository.
 async function sampleProject(name) {
@@ -287,7 +288,8 @@ try {
   assert.equal(setup.route.reasoningEffort, 'high');
   assert.equal(setup.route.daybreak, true);
   assert.equal(setup.codexConfigFile, `${env.HOME}/.codex/config.toml`);
-  assert.equal(typeof setup.runtime.node, 'string');
+  // With a supported Node on PATH, the setup OpenCode reports asks for nothing else.
+  assert.deepEqual(runtimeProblems(setup.runtime), []);
   const before = JSON.parse(await readFile(settingsFile, 'utf8'));
   assert.equal((await rpc.setProfile({ profile: 'work' }, { location })).profile, 'work');
   assert.deepEqual(JSON.parse(await readFile(settingsFile, 'utf8')), {

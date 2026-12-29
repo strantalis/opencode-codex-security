@@ -8,6 +8,11 @@ updates:
     groups:
       development:
         dependency-type: development
+    ignore:
+      # OpenCode's terminal UI library (@opentui/solid) and vite-plugin-solid both need solid-js 1.
+      # Remove this once they accept solid-js 2.
+      - dependency-name: solid-js
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

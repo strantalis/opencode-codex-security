@@ -57,7 +57,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        node: ['22.20.0', '24.22.1', '26.13.0']
+        node: ['22.22.2', '24.15.0', '26.13.0']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -364,20 +364,16 @@ export function findingText(finding: Finding) {
 }
 
 /** What the SDK needs on OpenCode's PATH to run a scan, and what was found instead. */
-export function runtimeProblems(runtime: { node: string | null; python: string | null }) {
-  const parts = (version: string | null) => (version?.match(/\d+/g) ?? []).map(Number);
-  const [nodeMajor = 0, nodeMinor = 0] = parts(runtime.node);
-  const [pythonMajor = 0, pythonMinor = 0] = parts(runtime.python);
-  const found = (version: string | null) => (version ? `found ${version}` : 'not found');
-  return [
-    // The SDK's own range. Only its helpers run on this Node; the plugin runs inside OpenCode.
-    ...(nodeMajor === 24 || nodeMajor === 26 || (nodeMajor === 22 && nodeMinor >= 13)
-      ? []
-      : [`Node 22.13 or newer (${found(runtime.node)})`]),
-    ...(pythonMajor > 3 || (pythonMajor === 3 && pythonMinor >= 10)
-      ? []
-      : [`Python 3.10 or newer (${found(runtime.python)})`]),
-  ];
+export function runtimeProblems(runtime: { node: string | null }) {
+  const [major = 0, minor = 0, patch = 0] = (runtime.node?.match(/\d+/g) ?? []).map(Number);
+  // The SDK's own range. Only its helpers run on this Node; the plugin runs inside OpenCode.
+  const supported =
+    major === 26 ||
+    (major === 24 && minor >= 15) ||
+    (major === 22 && (minor > 22 || (minor === 22 && patch >= 2)));
+  if (supported) return [];
+  const found = runtime.node ? `found ${runtime.node}` : 'not found';
+  return [`Node 22.22.2, 24.15 or 26 (${found})`];
 }
 
 /** The SDK's verdict on a fix it wrote. */

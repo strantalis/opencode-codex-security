@@ -238,7 +238,7 @@ export function registerTools(
   );
   add(
     'security_status',
-    'Show the resolved Codex Security setup: inference route, config files, Codex profiles, and the Node and Python versions scans will use.',
+    'Show the resolved Codex Security setup: inference route, config files, Codex profiles, and the Node version scans will use.',
     object({}),
     status,
   );

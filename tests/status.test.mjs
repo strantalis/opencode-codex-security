@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { configure, project } from './helpers/project.mjs';
 import { prepareScan } from '../src/core/scan-plan.ts';
-import { createRuntimeClient } from '../src/core/sdk.ts';
 import { setupStatus } from '../src/core/status.ts';
+import { runtimeProblems } from '../src/scan-display.ts';
 
 test('status shows the same route a preview would, with config files and profiles', async (t) => {
   const root = await project(t);
@@ -32,31 +32,18 @@ model_reasoning_effort = "low"
   assert.match(status.codexConfigFile, /codex\/config\.toml$/);
 });
 
-test('status reports an SDK-usable Python, and respects an unusable explicit override', async (t) => {
+test('status reports the Node on PATH, which scans run on, and nothing else is required', async (t) => {
   const root = await project(t);
   const bin = await mkdtemp(join(tmpdir(), 'status-path-'));
   t.after(() => rm(bin, { recursive: true, force: true }));
-  const interpreter = join(bin, 'trusted-python');
-  await writeFile(
-    interpreter,
-    '#!/bin/sh\nif [ "$1" = "-I" ]; then echo codex-security-python-ok; else echo "Python 3.12.4"; fi\n',
-  );
-  await chmod(interpreter, 0o755);
-  const previous = process.env.PYTHON;
-  t.after(() => {
-    if (previous === undefined) delete process.env.PYTHON;
-    else process.env.PYTHON = previous;
-  });
-  process.env.PYTHON = interpreter;
-  assert.equal((await setupStatus(root)).runtime.python, '3.12.4');
-  const client = await createRuntimeClient({ pythonPath: interpreter }, root);
-  try {
-    assert.equal(client.config.pythonPath, interpreter);
-  } finally {
-    await client.close();
-  }
-  process.env.PYTHON = join(bin, 'missing-python');
-  assert.equal((await setupStatus(root)).runtime.python, null);
+  const previous = process.env.PATH;
+  t.after(() => (process.env.PATH = previous));
+  await writeFile(join(bin, 'node'), '#!/bin/sh\necho v24.15.1\n');
+  await chmod(join(bin, 'node'), 0o755);
+  process.env.PATH = [bin, previous].join(delimiter);
+  const { runtime } = await setupStatus(root);
+  assert.deepEqual(runtime, { node: '24.15.1' });
+  assert.deepEqual(runtimeProblems(runtime), []);
 });
 
 test('a provider with no credential is not sent to sign-in, and says how to start', async (t) => {

@@ -1,5 +1,7 @@
 import type { CodexSecurityConfig } from '@openai/codex-security';
-import { join } from 'node:path';
+import { constants } from 'node:fs';
+import { access } from 'node:fs/promises';
+import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 let ready: Promise<typeof import('@openai/codex-security')> | undefined;
@@ -28,74 +30,47 @@ export function loadSdk() {
   })());
 }
 
-/** Where python3 usually lives on macOS when the app's PATH lacks it: Homebrew on Apple silicon,
- * then /usr/local/bin, which Intel Homebrew and the python.org installer both use. */
-export const macPythonFallbacks = (arch: string = process.arch): readonly string[] =>
-  arch === 'arm64'
-    ? ['/opt/homebrew/bin/python3', '/usr/local/bin/python3']
-    : ['/usr/local/bin/python3'];
+/** Where Node usually lives on macOS when the app's PATH lacks it: Homebrew on Apple silicon,
+ * then /usr/local/bin, which Intel Homebrew and the nodejs.org installer both use. */
+export const macNodeDirectories = (arch: string = process.arch): readonly string[] =>
+  arch === 'arm64' ? ['/opt/homebrew/bin', '/usr/local/bin'] : ['/usr/local/bin'];
 
-/** What the Python lookup reads from the machine. Tests replace it to reach the macOS path. */
-export interface PythonHost {
+/** What the Node lookup reads from the machine. Tests replace it to reach the macOS path. */
+export interface NodeHost {
   platform?: NodeJS.Platform;
   environment?: Record<string, string | undefined>;
-  fallbacks?: readonly string[];
+  directories?: readonly string[];
 }
 
-/** The fallback applies only on macOS, and never over an interpreter the user chose. */
-const usesMacFallback = (config: CodexSecurityConfig, host: PythonHost) =>
-  (host.platform ?? process.platform) === 'darwin' &&
-  config.pythonPath === undefined &&
-  !(host.environment ?? process.env).PYTHON?.trim();
-
-/** Keep the SDK's Python selection and checkout boundaries. Finder-launched OpenCode can
- * omit Homebrew from PATH, so retry the platform's standard locations if needed. */
-export async function pluginPython(
-  workspace: string,
-  config: CodexSecurityConfig = {},
-  signal?: AbortSignal,
-  host: PythonHost = {},
-) {
-  const sdk = await loadSdk();
-  const options = {
-    protectedRoot: workspace,
-    currentDirectory: workspace,
-    ...(host.environment ? { environment: host.environment } : {}),
-    ...(config.pythonPath !== undefined ? { configuredPath: config.pythonPath } : {}),
-    ...(signal ? { signal } : {}),
-  };
-  try {
-    return await sdk.resolvePluginPython(options);
-  } catch (error) {
-    if (!(error instanceof sdk.PluginPythonUnavailableError) || !usesMacFallback(config, host))
-      throw error;
-    for (const configuredPath of host.fallbacks ?? macPythonFallbacks()) {
-      try {
-        return await sdk.resolvePluginPython({ ...options, configuredPath });
-      } catch (fallbackError) {
-        if (!(fallbackError instanceof sdk.PluginPythonUnavailableError)) throw fallbackError;
-      }
+/**
+ * Inside OpenCode the SDK runs its scan helpers on the `node` it finds on PATH, and has no setting
+ * for another one. OpenCode opened from Finder can lack Homebrew on PATH, so on macOS, when PATH
+ * has no `node` at all, add the first standard directory that does. It goes last, so it never
+ * changes which program an existing command runs.
+ */
+export async function ensureNodeOnPath(host: NodeHost = {}): Promise<void> {
+  const environment = host.environment ?? process.env;
+  const path = environment.PATH;
+  if ((host.platform ?? process.platform) !== 'darwin' || !path) return;
+  const hasNode = (directory: string) =>
+    access(join(directory, 'node'), constants.X_OK).then(
+      () => true,
+      () => false,
+    );
+  for (const directory of path.split(delimiter))
+    if (directory && (await hasNode(directory))) return;
+  for (const directory of host.directories ?? macNodeDirectories())
+    if (await hasNode(directory)) {
+      // Another call may have added it while this one was looking.
+      const entries = environment.PATH?.split(delimiter) ?? [];
+      if (!entries.includes(directory)) environment.PATH = [...entries, directory].join(delimiter);
+      return;
     }
-    // Report what the SDK said about its own search, not about the last location tried here.
-    throw error;
-  }
 }
 
-/** Pass the same interpreter Setup reports; the SDK rechecks it at execution. */
-export async function createRuntimeClient(
-  config: CodexSecurityConfig,
-  workspace: string,
-  signal?: AbortSignal,
-  host: PythonHost = {},
-) {
+/** A client for work that runs the SDK's helpers: scans, policies, validation and fixes. */
+export async function createRuntimeClient(config: CodexSecurityConfig, host: NodeHost = {}) {
   const sdk = await loadSdk();
-  if (!usesMacFallback(config, host)) return new sdk.CodexSecurity(config);
-  try {
-    const pythonPath = await pluginPython(workspace, config, signal, host);
-    return new sdk.CodexSecurity({ ...config, pythonPath });
-  } catch (error) {
-    if (!(error instanceof sdk.PluginPythonUnavailableError)) throw error;
-    // Let the SDK report missing Python when the selected operation actually needs it.
-    return new sdk.CodexSecurity(config);
-  }
+  await ensureNodeOnPath(host);
+  return new sdk.CodexSecurity(config);
 }

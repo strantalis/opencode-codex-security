@@ -39,7 +39,7 @@ Run a security scan of this repo.
 
 You see a preview of what will be scanned and where the source will be sent, and nothing starts until you approve it.
 
-Scans need Python 3.10 or newer.
+Scans need Node 22.22.2, 24.15 or 26 (or a newer release of one of those lines).
 
 <details>
 <summary><b>Have a coding agent install it</b></summary>
@@ -170,7 +170,7 @@ Everything is in [docs/CONFIG.md](docs/CONFIG.md).
 
 | Tool                                                | Purpose                                                                       |
 | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `security_status`                                   | The resolved route, config files, Codex profiles, and Node/Python found.      |
+| `security_status`                                   | The resolved route, config files, Codex profiles, and the Node version found. |
 | `security_scan`                                     | Start a scan. Asks for your approval with the preview.                        |
 | `security_scans`, `security_scan_status`            | List scans and follow one.                                                    |
 | `security_scan_results`                             | Findings of a completed scan, or one finding in detail.                       |
@@ -197,7 +197,7 @@ Context files for a scan may be absolute paths in other checkouts. Any UTF-8 tex
 - **A fix is written against your last commit.** It does not see uncommitted work, and applying it fails cleanly if you have since changed the same lines.
 - **Change scans run at Standard depth.**
 - **Restarts.** Scan results and finding status are kept. A scan that was running is marked interrupted, and policy drafts, validations and unapplied fixes in progress are lost.
-- **Runtimes.** Scans use Python 3.10+ and Node on the `PATH` OpenCode runs with. If either is missing or too old, the Security view says so.
+- **Node.** Scans run on the Node they find on the `PATH` OpenCode runs with: 22.22.2 or later, 24.15 or later, or 26. If it is missing or too old, the Security view says so. Python is no longer needed.
 - Tested on macOS and Linux.
 - **The Desktop panel is experimental and needs OpenCode Desktop 2.6 or newer.** OpenCode 2.6 replaced its Electron app with one built on Rune, and the panel was rewritten for it. Desktop asks you to enable the plugin first and shows what it requests, which is only calling this plugin's own server part. On an older Desktop, stay on `opencode-codex-security@0.1.13`.
 

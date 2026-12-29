@@ -113,8 +113,6 @@ export type SecurityOperationsClient = Pick<
 >;
 export type SecurityOperationsFactory = (
   config: CodexSecurityConfig,
-  workspace: string,
-  signal?: AbortSignal,
 ) => SecurityOperationsClient | Promise<SecurityOperationsClient>;
 export interface SecurityOperationsOptions {
   createClient?: SecurityOperationsFactory;
@@ -138,7 +136,7 @@ type Entry = {
     cleanup: () => void;
   };
 };
-const realClient: SecurityOperationsFactory = createRuntimeClient;
+const realClient: SecurityOperationsFactory = (config) => createRuntimeClient(config);
 const active = (state: SecurityOperationState) =>
   state.status === 'running' || state.status === 'awaiting_answers';
 const textLimit = 48_000;
@@ -314,11 +312,7 @@ export class SecurityOperationsService {
     const observing = () => !signal.aborted && active(entry.state);
     try {
       signal.throwIfAborted();
-      client = await this.#factory(
-        { codexOverrides: entry.execution.codexOverrides },
-        plan.repository,
-        signal,
-      );
+      client = await this.#factory({ codexOverrides: entry.execution.codexOverrides });
       signal.throwIfAborted();
       const context = plan.contextFiles.map((file) => resolve(plan.repository, file.path));
       if (plan.kind === 'policy') {
