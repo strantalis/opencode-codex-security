@@ -139,6 +139,8 @@ Hand any finding to the conversation and have the model explain it.
 
 There is nothing to configure if Codex already works for you. The plugin uses the model and provider from `~/.codex/config.toml`, including gateways and Amazon Bedrock, and authenticates the way the SDK does: an API key from the environment, otherwise your Codex Security sign-in.
 
+If you sign in with ChatGPT and have no `model` in your Codex config, [set one](docs/CONFIG.md#choosing-a-model): the SDK's own default is a model that OpenAI has retired for most ChatGPT plans. OpenAI may also require [Trusted Access for Cyber](docs/CONFIG.md#when-openai-stops-a-scan-as-a-cybersecurity-risk) before it runs a security scan.
+
 To choose a different model, a Codex profile, a default depth or a cost limit, add `~/.config/opencode/codex-security.json`:
 
 ```json

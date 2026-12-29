@@ -16,7 +16,7 @@ import {
   type PreparedScanPlan,
 } from './scan-plan.ts';
 import { safeReportText } from './report-safety.ts';
-import { SecurityInputError, userMessage } from './errors.ts';
+import { failureMessage, SecurityInputError } from './errors.ts';
 import {
   createPatchWorkspace,
   gitRoot,
@@ -435,7 +435,7 @@ export class SecurityOperationsService {
       entry.state.result = null;
       entry.state.error = signal.aborted
         ? null
-        : userMessage(error, 'Operation failed. Check the Codex Security logs and runtime setup.');
+        : failureMessage(error, 'Operation failed. Check the Codex Security logs and runtime setup.');
     } finally {
       this.#rejectQuestion(entry, new Error('Operation ended before this question was answered.'));
       try {

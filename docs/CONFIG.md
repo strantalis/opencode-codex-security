@@ -14,7 +14,7 @@ There are no per-project settings. Each preview is a snapshot: a scan runs with 
 ```json
 {
   "codex": {
-    "model": "gpt-5.6-sol",
+    "model": "gpt-6.2-sol",
     "model_reasoning_effort": "high"
   },
   "auth": "auto",
@@ -31,6 +31,16 @@ There are no per-project settings. Each preview is a snapshot: a scan runs with 
 | `auth`           | `auto` (default), `chatgpt` or `api-key`. See below.                                                                                                                                                                |
 | `scan`           | SDK scan settings: `mode` (`standard` or `deep`), `maxCostUsd`, `maxTimeMinutes`, `cyberAccessProgram`, and the Deep settings `workers` and `subagents`. A mode chosen for one scan overrides `mode` for that scan. |
 | `useCodexConfig` | Set to `false` to ignore your Codex config.                                                                                                                                                                         |
+
+## Choosing a model
+
+Without a `model` here or in your Codex config, the SDK uses its own default. In `@openai/codex-security` 0.17.0 that is `gpt-5.6-sol`, which OpenAI [retired for most ChatGPT sign-ins](https://learn.chatgpt.com/docs/models) on December 23, 2026, so the scan stops within seconds and says that the model is not supported. Set `model` to one your plan includes, as in the example above. API keys, gateways and Bedrock are not affected by that change.
+
+The plugin does not pick a replacement for you. Which models an account can use, and what they cost, depends on its plan and access, and the plugin cannot see either before a scan runs.
+
+## When OpenAI stops a scan as a cybersecurity risk
+
+OpenAI's safeguards can stop a security scan with "flagged for possible cybersecurity risk". The scan needs [Trusted Access for Cyber](https://learn.chatgpt.com/docs/cyber-safety), which OpenAI grants to [individuals](https://chatgpt.com/cyber) and [organizations](https://openai.com/form/enterprise-trusted-access-for-cyber/). Applying does not guarantee approval. The plugin does not retry such a scan, and no setting here replaces that access.
 
 ## Authentication
 
